@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clave Studio — Keyboard Piano</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="studio-stage">
+    <main class="piano-chassis" role="application" aria-label="Clave Studio Piano">
+      <!-- Top Control Deck -->
+      <header class="control-deck">
+        <div class="brand-block">
+          <div class="brand-mark">
+            <span class="power-led" id="audioLed" title="Audio Engine Status"></span>
+            <h1>CLAVE<span>STUDIO</span></h1>
+          </div>
+          <p class="brand-sub">Polyphonic Keyboard Synthesizer</p>
+        </div>
+
+        <!-- Central OLED Studio Display -->
+        <section class="oled-panel" aria-live="polite">
+          <div class="oled-top">
+            <div class="oled-readout">
+              <span class="oled-label">CHORD / NOTE</span>
+              <div class="oled-chord" id="chordDisplay">—</div>
+            </div>
+            <div class="oled-notes" id="activeNotesDisplay">Press keys to play</div>
+          </div>
+          <canvas id="scopeCanvas" class="oled-scope" width="640" height="88" aria-hidden="true"></canvas>
+          <div class="oled-footer">
+            <span class="oled-pill" id="rangeDisplay">RANGE: C3 – E5</span>
+            <span class="oled-pill" id="sustainIndicator">DAMPER: OFF</span>
+            <span class="oled-pill" id="velocityDisplay">VEL: 82%</span>
+          </div>
+        </section>
+
+        <!-- Sound & Recording Actions -->
+        <div class="action-cluster">
+          <div class="transport-group">
+            <button type="button" id="recordBtn" class="hw-btn hw-btn-rec" title="Record performance (captures timing & sustain)">
+              <span class="rec-dot"></span>
+              <span id="recordBtnText">Rec</span>
+            </button>
+            <button type="button" id="playRecBtn" class="hw-btn" disabled title="Play back recorded take">
+              ▶ Play
+            </button>
+            <button type="button" id="clearRecBtn" class="hw-btn hw-btn-ghost" disabled title="Clear recording">
+              ✕
+            </button>
+          </div>
+          <div class="demo-group">
+            <select id="demoSelect" class="hw-select" aria-label="Practice and demo songs">
+              <option value="">Demos &amp; Practice…</option>
+              <option value="odeToJoy">Ode to Joy (Beethoven)</option>
+              <option value="furElise">Für Elise Motif (Beethoven)</option>
+              <option value="canonInD">Canon in D Arpeggio (Pachelbel)</option>
+              <option value="clairDeLune">Clair de Lune Opening (Debussy)</option>
+              <option value="jazzChords">Warm Jazz ii–V–I Chords</option>
+            </select>
+            <button type="button" id="demoPlayBtn" class="hw-btn" disabled title="Auto-play selected piece">
+              ▶ Demo
+            </button>
+            <button type="button" id="practiceBtn" class="hw-btn" disabled title="Follow-along practice mode">
+              Practice
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Secondary Parameter Strip -->
+      <section class="param-strip" aria-label="Instrument parameters">
+        <!-- Voice Selector -->
+        <div class="param-group">
+          <span class="param-label">VOICE</span>
+          <div class="segmented" id="voiceGroup" role="radiogroup" aria-label="Piano Voice">
+            <button type="button" class="seg-btn active" data-voice="grand">Grand</button>
+            <button type="button" class="seg-btn" data-voice="rhodes">Electric</button>
+            <button type="button" class="seg-btn" data-voice="felt">Felt</button>
+            <button type="button" class="seg-btn" data-voice="organ">Organ</button>
+          </div>
+        </div>
+
+        <!-- Keyboard Layout Selector -->
+        <div class="param-group">
+          <span class="param-label">KEY MAP</span>
+          <div class="segmented" id="layoutGroup" role="radiogroup" aria-label="Keyboard Layout">
+            <button type="button" class="seg-btn active" data-layout="twoRow" title="Lower octave Z–M, upper octave Q–P (2.5 octaves)">2-Row</button>
+            <button type="button" class="seg-btn" data-layout="homeRow" title="DAW style A–' with W,E,T,Y,U sharps">Home Row</button>
+          </div>
+        </div>
+
+        <!-- Octave Controls -->
+        <div class="param-group">
+          <span class="param-label">OCTAVE</span>
+          <div class="stepper">
+            <button type="button" id="octDownBtn" class="step-btn" title="Octave Down (Left Arrow or [)">−</button>
+            <span id="octaveValue" class="step-val">C3</span>
+            <button type="button" id="octUpBtn" class="step-btn" title="Octave Up (Right Arrow or ])">+</button>
+          </div>
+        </div>
+
+        <!-- Sustain Toggle -->
+        <div class="param-group">
+          <span class="param-label">SUSTAIN</span>
+          <button type="button" id="sustainToggleBtn" class="hw-btn hw-btn-toggle" title="Hold Spacebar or click to latch sustain">
+            Latch
+          </button>
+        </div>
+
+        <!-- Sliders: Volume & Reverb -->
+        <div class="param-group param-slider">
+          <label class="param-label" for="volumeSlider">VOL <span id="volumePct">80%</span></label>
+          <input type="range" id="volumeSlider" min="0" max="100" value="80" />
+        </div>
+
+        <div class="param-group param-slider">
+          <label class="param-label" for="reverbSlider">HALL <span id="reverbPct">28%</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="28" />
+        </div>
+
+        <!-- Scale Guide -->
+        <div class="param-group">
+          <label class="param-label" for="scaleSelect">SCALE GUIDE</label>
+          <select id="scaleSelect" class="hw-select hw-select-sm">
+            <option value="none">Off</option>
+            <option value="C-major">C Major</option>
+            <option value="A-minor">A Natural Minor</option>
+            <option value="C-pentatonic">C Major Pentatonic</option>
+            <option value="A-blues">A Blues</option>
+            <option value="G-major">G Major</option>
+            <option value="D-dorian">D Dorian</option>
+            <option value="F-major">F Major</option>
+          </select>
+        </div>
+
+        <!-- Metronome -->
+        <div class="param-group">
+          <span class="param-label">METRONOME</span>
+          <div class="metro-controls">
+            <button type="button" id="metroBtn" class="hw-btn hw-btn-toggle" title="Toggle Metronome">
+              <span class="metro-led" id="metroLed"></span>
+              <span id="bpmValue">100</span>
+            </button>
+            <input type="range" id="bpmSlider" min="40" max="200" value="100" aria-label="Metronome BPM" />
+          </div>
+        </div>
+
+        <!-- Labels Toggle -->
+        <div class="param-group">
+          <label class="param-label" for="labelModeSelect">LABELS</label>
+          <select id="labelModeSelect" class="hw-select hw-select-sm">
+            <option value="both" selected>Keys + Notes</option>
+            <option value="keys">Keyboard Only</option>
+            <option value="notes">Notes Only</option>
+            <option value="none">Clean</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Practice Prompt Banner (hidden unless practice mode active) -->
+      <div class="practice-banner" id="practiceBanner" hidden>
+        <div class="practice-info">
+          <span class="practice-badge">PRACTICE MODE</span>
+          <span id="practiceTitle">Ode to Joy</span>
+          <span class="practice-progress" id="practiceProgress">Step 1 / 16</span>
+        </div>
+        <div class="practice-hint" id="practiceHint">Press highlighted key: <strong>E4 (E)</strong></div>
+        <button type="button" id="practiceStopBtn" class="hw-btn hw-btn-ghost">Exit</button>
+      </div>
+
+      <!-- Piano Keybed Assembly -->
+      <section class="keybed-frame">
+        <div class="wood-cheek wood-cheek-left" aria-hidden="true"></div>
+        <div class="keybed-well">
+          <div class="felt-strip" aria-hidden="true"></div>
+          <div id="pianoKeyboard" class="piano-keyboard" role="group" aria-label="Piano Keys">
+            <!-- Keys generated dynamically by app.js -->
+          </div>
+        </div>
+        <div class="wood-cheek wood-cheek-right" aria-hidden="true"></div>
+      </section>
+
+      <!-- Footer Shortcuts Legend -->
+      <footer class="shortcut-bar">
+        <div class="shortcut-item"><kbd>Space</kbd> Hold Sustain</div>
+        <div class="shortcut-item"><kbd>←</kbd> <kbd>→</kbd> or <kbd>[</kbd> <kbd>]</kbd> Shift Octave</div>
+        <div class="shortcut-item"><kbd>↑</kbd> <kbd>↓</kbd> Velocity</div>
+        <div class="shortcut-item" id="layoutHint">
+          <kbd>Z</kbd>–<kbd>M</kbd> Lower Oct &nbsp;·&nbsp; <kbd>Q</kbd>–<kbd>P</kbd> Upper Oct &nbsp;·&nbsp; <kbd>S D G H J</kbd> / <kbd>2 3 5 6 7 9 0</kbd> Sharps
+        </div>
+        <div class="shortcut-item shortcut-right">Mouse click &amp; drag glissando supported</div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="theory.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
